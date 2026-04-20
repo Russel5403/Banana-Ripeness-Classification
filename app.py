@@ -281,6 +281,26 @@ def run_prediction_for_current_image():
 if "bundle" not in st.session_state or st.session_state.bundle is None:
     if os.path.exists(bundle_path):
         load_model()
+    else:
+        # Make missing-artifact failures obvious on deployments (e.g., Streamlit Cloud)
+        # where the repo contents may differ from a local machine.
+        st.error(
+            "Model bundle file not found.\n\n"
+            f"Expected at:\n`{bundle_path}`\n\n"
+            "Fix: ensure `model_artifacts/best_model_bundle.joblib` is committed to your GitHub repo "
+            "and redeploy the app."
+        )
+        with st.expander("Debug info (deployment)", expanded=False):
+            try:
+                st.write({"cwd": os.getcwd(), "base_dir": BASE_DIR})
+                st.write({"bundle_path_exists": os.path.exists(bundle_path)})
+                st.write({"base_dir_files": sorted(os.listdir(BASE_DIR))[:200]})
+                ma_dir = os.path.join(BASE_DIR, "model_artifacts")
+                st.write({"model_artifacts_exists": os.path.isdir(ma_dir)})
+                if os.path.isdir(ma_dir):
+                    st.write({"model_artifacts_files": sorted(os.listdir(ma_dir))[:200]})
+            except Exception as _exc:
+                st.write({"debug_error": str(_exc)})
 
 # Ensure we have the bundle variable available for prediction logic
 bundle = st.session_state.get("bundle")
